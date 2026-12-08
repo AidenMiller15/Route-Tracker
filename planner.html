@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Route Planner · RunRoute</title>
+  <meta name="description" content="Free running route planner: tap streets to build a route and see distance and elevation.">
+  <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/planner.css">
+</head>
+<body>
+  <div class="app">
+    <div id="map" aria-label="Map. Tap to add points to your route."></div>
+
+    <aside class="panel" aria-label="Route details">
+      <header class="panel-head">
+        <a class="brand" href="./">RunRoute</a>
+        <button id="shareBtn" class="btn btn-primary" type="button" disabled>Share route</button>
+      </header>
+
+      <form id="searchForm" class="search" role="search">
+        <input id="searchInput" type="search" placeholder="Search a hotel, city or address" autocomplete="off" aria-label="Search for a place">
+        <button class="btn" type="submit">Go</button>
+      </form>
+      <ul id="searchResults" class="search-results" hidden></ul>
+
+      <p id="hint" class="hint">Tap the map to set your <strong>start</strong>. Then tap any street and the route follows the roads to it.</p>
+
+      <section class="stats" aria-live="polite">
+        <div class="stat stat-main">
+          <span class="stat-label">Distance</span>
+          <span class="stat-value"><span id="distVal">0.00</span> <span class="unit" id="distUnit">mi</span></span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Climb</span>
+          <span class="stat-value small"><span aria-hidden="true">↑</span> <span id="gainVal">0</span> <span class="unit elevUnit">ft</span></span>
+        </div>
+        <div class="stat">
+          <span class="stat-label">Descent</span>
+          <span class="stat-value small"><span aria-hidden="true">↓</span> <span id="lossVal">0</span> <span class="unit elevUnit">ft</span></span>
+        </div>
+      </section>
+
+      <section class="target">
+        <label for="targetInput">Coach's distance</label>
+        <div class="target-row">
+          <input id="targetInput" type="number" min="0" step="0.1" inputmode="decimal" placeholder="e.g. 6">
+          <span class="unit" id="targetUnit">mi</span>
+          <span id="targetMsg" class="target-msg"></span>
+        </div>
+        <div class="progress" aria-hidden="true"><div id="progressBar" class="progress-bar"></div></div>
+      </section>
+
+      <section class="controls">
+        <div class="btn-row">
+          <button id="undoBtn" class="btn" type="button" disabled>Undo</button>
+          <button id="backBtn" class="btn" type="button" disabled title="Run back the same way to your start">Out &amp; back</button>
+          <button id="loopBtn" class="btn" type="button" disabled title="Route back to your start">Close loop</button>
+          <button id="clearBtn" class="btn btn-ghost" type="button" disabled>Clear</button>
+        </div>
+        <div class="toggle-row">
+          <label class="switch"><input id="snapToggle" type="checkbox" checked> <span>Follow roads &amp; paths</span></label>
+          <div class="seg" role="group" aria-label="Units">
+            <button type="button" data-units="mi" class="active">mi</button>
+            <button type="button" data-units="km">km</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="elev">
+        <div class="elev-head">
+          <h2>Elevation</h2>
+          <span id="elevStatus" class="muted"></span>
+        </div>
+        <div id="elevChart" class="elev-chart" role="img" aria-label="Elevation profile will appear once your route has two points."></div>
+      </section>
+
+      <p class="footnote">Elevation is from free terrain data. Totals are close but may differ a little from a GPS watch.</p>
+    </aside>
+  </div>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <script src="vendor/leaflet/leaflet.js"></script>
+  <script src="js/planner.js"></script>
+</body>
+</html>
