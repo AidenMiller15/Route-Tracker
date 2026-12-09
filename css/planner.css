@@ -156,3 +156,33 @@ body { background: var(--bg); }
 }
 .leaflet-container { font: inherit; cursor: crosshair; }
 .map-busy .leaflet-container { cursor: progress; }
+
+/* Generate a run */
+.gen { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; background: #fbfcfe; }
+.gen summary { font-weight: 700; color: var(--navy); cursor: pointer; font-size: 1rem; }
+.gen-form { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.gen-label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); margin-top: 4px; }
+.gen-help { margin: 0; font-size: 0.78rem; color: var(--ink-2); }
+.opts { border: 0; padding: 0; margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.opts legend { width: 100%; padding: 0; margin-bottom: 4px; }
+.opts label { flex: 1; position: relative; }
+.opts input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.opts span {
+  display: block; text-align: center; padding: 7px 6px; border: 1px solid var(--line); border-radius: 8px;
+  font-size: 0.88rem; cursor: pointer; background: #fff; color: var(--ink);
+}
+.opts input:checked + span { background: var(--navy); border-color: var(--navy); color: #fff; font-weight: 600; }
+.opts input:focus-visible + span { outline: 2px solid var(--navy-2); outline-offset: 2px; }
+.gen-go { margin-top: 8px; min-height: 44px; font-size: 1rem; }
+.gen-status { margin: 2px 0 0; font-size: 0.88rem; color: var(--ink-2); }
+.gen-results { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 6px; }
+.gen-card {
+  all: unset; box-sizing: border-box; display: flex; gap: 10px; align-items: flex-start; width: 100%; cursor: pointer;
+  border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; background: #fff; font-size: 0.9rem;
+}
+.gen-card:hover, .gen-card:focus-visible { border-color: var(--navy-2); }
+.gen-card.active { border-color: var(--navy); box-shadow: 0 0 0 1px var(--navy); }
+.gen-swatch { width: 12px; height: 12px; border-radius: 50%; margin-top: 4px; flex: none; }
+.gen-main { display: flex; flex-direction: column; gap: 1px; }
+.gen-sub { color: var(--ink-2); font-size: 0.82rem; }
+.or-draw { margin: 2px 0 -4px; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
