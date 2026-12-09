@@ -18,6 +18,48 @@
         <button id="shareBtn" class="btn btn-primary" type="button" disabled>Share route</button>
       </header>
 
+      <details id="genBox" class="gen" open>
+        <summary>Generate a run for me</summary>
+        <form id="genForm" class="gen-form">
+          <label class="gen-label" for="genStart">Start</label>
+          <div class="search">
+            <input id="genStart" type="search" placeholder="Street address, hotel or city" autocomplete="street-address">
+            <button id="genLocate" class="btn" type="button" title="Use my location" aria-label="Use my location">&#9678;</button>
+          </div>
+          <p class="gen-help">Leave it blank to start from the middle of the map.</p>
+
+          <label class="gen-label" for="genDist">Distance</label>
+          <div class="target-row">
+            <input id="genDist" type="number" min="0.5" max="50" step="0.1" inputmode="decimal" placeholder="e.g. 6" required>
+            <span class="unit" id="genUnit">mi</span>
+          </div>
+
+          <fieldset class="opts">
+            <legend class="gen-label">Shape</legend>
+            <label><input type="radio" name="genShape" value="loop" checked><span>Loop</span></label>
+            <label><input type="radio" name="genShape" value="out"><span>Out &amp; back</span></label>
+          </fieldset>
+          <fieldset class="opts">
+            <legend class="gen-label">Hills</legend>
+            <label><input type="radio" name="genHills" value="flat"><span>Flat</span></label>
+            <label><input type="radio" name="genHills" value="any" checked><span>Any</span></label>
+            <label><input type="radio" name="genHills" value="hilly"><span>Hilly</span></label>
+          </fieldset>
+          <fieldset class="opts">
+            <legend class="gen-label">Surface</legend>
+            <label><input type="radio" name="genSurface" value="roads"><span>Roads</span></label>
+            <label><input type="radio" name="genSurface" value="mix" checked><span>Both</span></label>
+            <label><input type="radio" name="genSurface" value="trails"><span>Trails</span></label>
+          </fieldset>
+
+          <button id="genBtn" class="btn btn-primary gen-go" type="submit">Generate run</button>
+          <p id="genStatus" class="gen-status" role="status" hidden></p>
+          <ol id="genResults" class="gen-results"></ol>
+        </form>
+      </details>
+
+      <p class="or-draw">Or draw your own route on the map</p>
+
       <form id="searchForm" class="search" role="search">
         <input id="searchInput" type="search" placeholder="Search a hotel, city or address" autocomplete="off" aria-label="Search for a place">
         <button class="btn" type="submit">Go</button>
@@ -83,5 +125,7 @@
 
   <script src="vendor/leaflet/leaflet.js"></script>
   <script src="js/planner.js"></script>
+  <script src="js/mvt.js"></script>
+  <script src="js/generate.js"></script>
 </body>
 </html>

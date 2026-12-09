@@ -56,7 +56,7 @@
   var map = L.map("map", { zoomControl: true, doubleClickZoom: false, layers: [streets] })
     .setView([HOME.lat, HOME.lng], HOME.zoom);
   map.attributionControl.addAttribution(
-    'Routing <a href="https://routing.openstreetmap.de/about.html">FOSSGIS</a> · Elevation <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a>'
+    'Routing <a href="https://routing.openstreetmap.de/about.html">FOSSGIS</a> · Trails <a href="https://openfreemap.org">OpenFreeMap</a> · Elevation <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a>'
   );
   L.control.layers({ "Streets": streets, "Satellite": satellite }, null, { position: "topright" }).addTo(map);
 
@@ -265,7 +265,8 @@
     if (state.targetM && hasSegs) {
       var tgt = state.targetM;
       var hasBack = state.segs.some(function (s) { return s.type === "b"; });
-      if (!hasBack && t >= tgt / 2 && t < tgt) {
+      var looped = lastPoint().distanceTo(state.start) < 150;
+      if (!hasBack && !looped && t >= tgt / 2 && t < tgt) {
         flag(pointAt(tgt / 2), "Turn here for " + fmtDist(tgt, 1) + " " + u().label + " out & back", "flag-turn");
       }
       if (t >= tgt) flag(pointAt(tgt), fmtDist(tgt, 1) + " " + u().label + " reached", "");
@@ -631,6 +632,43 @@
     state.targetM = v > 0 ? v * u().m : null;
     render();
   });
+
+  // ---------- Hooks for the run generator (js/generate.js) ----------
+  window.RunRoute = {
+    map: map,
+    state: state,
+    units: u,
+    fmtDist: fmtDist,
+    fmtElev: fmtElev,
+    haversine: haversine,
+    toast: toast,
+    fetchJSON: fetchJSON,
+    elevationAt: elevationAt,
+    OSRM: OSRM,
+    NOMINATIM: NOMINATIM,
+    enqueue: enqueue,
+    setTarget: function (meters) {
+      state.targetM = meters > 0 ? meters : null;
+      els.target.value = state.targetM ? +(state.targetM / u().m).toFixed(2) : "";
+    },
+    // Replace the route: start point, then one coordinate list per leg (each leg = one tap),
+    // optionally followed by an out-and-back return.
+    setRoute: function (start, legs, back) {
+      state.start = L.latLng(start[0], start[1]);
+      state.segs = [];
+      var prev = start;
+      legs.forEach(function (coords) {
+        coords = coords.slice();
+        coords[0] = prev;
+        var end = coords[coords.length - 1];
+        state.segs.push({ type: "r", to: L.latLng(end[0], end[1]), coords: coords });
+        prev = end;
+      });
+      if (back) { rebuildCoords(); state.segs.push({ type: "b", to: state.start, coords: state.coords.slice().reverse() }); }
+      render();
+      if (state.coords.length > 1) map.fitBounds(L.latLngBounds(state.coords), { padding: [30, 30] });
+    }
+  };
 
   if (!restoreFromHash()) render();
 })();
