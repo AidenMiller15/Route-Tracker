@@ -10,4 +10,4 @@ A free running route planner. Tap streets to build a route, see live distance an
 
 Plain HTML with no build step. Hosted on GitHub Pages from the `main` branch.
 
-Free services used (no API keys needed): OpenStreetMap tiles, OpenFreeMap vector tiles (trail vs road data), FOSSGIS OSRM foot routing, Nominatim search, AWS Terrain Tiles for elevation, Esri satellite imagery.
+Free services used (no API keys needed): OpenStreetMap tiles, OpenFreeMap vector tiles (trail vs road data), FOSSGIS OSRM foot routing (Valhalla as backup), Photon address suggestions, Nominatim search, AWS Terrain Tiles for elevation, Esri satellite imagery.
