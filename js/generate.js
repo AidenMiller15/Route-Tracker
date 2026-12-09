@@ -25,6 +25,7 @@
     btn: $("genBtn"), status: $("genStatus"), results: $("genResults")
   };
   var myLocation = null;
+  var picked = null; // { label, ll } from the address suggestions
   var previewLayer = L.layerGroup().addTo(R.map);
   var running = false;
 
@@ -184,18 +185,79 @@
   }
 
   // ---------- routing ----------
+  var VALHALLA = "https://valhalla1.openstreetmap.de";
   function wait(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
+
+  // A server that is too busy answers 429/5xx, and browsers often report a
+  // 429 without CORS headers as a plain network error, so treat both as "busy".
+  function isBusy(err) { return !!err && (/HTTP (429|5\d\d)/.test(err.message) || err.name === "TypeError"); }
+
   function fetchRetry(url, tries) {
     return R.fetchJSON(url).catch(function (err) {
-      if (tries > 0 && /HTTP (429|5\d\d)/.test(err.message)) return wait(1200).then(function () { return fetchRetry(url, tries - 1); });
+      if (tries > 0 && isBusy(err)) return wait(tries > 1 ? 1500 : 3000).then(function () { return fetchRetry(url, tries - 1); });
       throw err;
+    });
+  }
+
+  // Space out routing requests so free servers don't rate-limit us
+  var nextSlot = 0;
+  function throttle() {
+    var now = Date.now(), at = Math.max(now, nextSlot);
+    nextSlot = at + 300;
+    return wait(at - now);
+  }
+
+  // Route with the main server; if it keeps refusing, switch to the backup for this run
+  function route(opts, points) {
+    // both servers refused more than once: stop now instead of waiting on every direction
+    if (opts.giveUp) return Promise.reject(new Error("HTTP 429"));
+    function backup() {
+      return throttle().then(function () { return valhallaRoute(points); }).catch(function (err) {
+        if (isBusy(err) && ++opts.backupBusy >= 2) opts.giveUp = true;
+        throw err;
+      });
+    }
+    opts.backupBusy = opts.backupBusy || 0;
+    if (opts.useBackup) return backup();
+    return throttle().then(function () { return osrmRoute(points); }).catch(function (err) {
+      if (!isBusy(err)) throw err;
+      opts.busy = (opts.busy || 0) + 1;
+      if (opts.busy >= 2) opts.useBackup = true;
+      return backup();
+    });
+  }
+
+  function decodePolyline6(str) {
+    var out = [], i = 0, lat = 0, lng = 0;
+    while (i < str.length) {
+      for (var k = 0; k < 2; k++) {
+        var shift = 0, result = 0, b;
+        do { b = str.charCodeAt(i++) - 63; result |= (b & 0x1f) << shift; shift += 5; } while (b >= 0x20);
+        var d = (result & 1) ? ~(result >> 1) : (result >> 1);
+        if (k === 0) lat += d; else lng += d;
+      }
+      out.push([lat / 1e6, lng / 1e6]);
+    }
+    return out;
+  }
+
+  function valhallaRoute(points) {
+    var body = {
+      locations: points.map(function (p) { return { lat: +p[0].toFixed(6), lon: +p[1].toFixed(6) }; }),
+      costing: "pedestrian",
+      directions_type: "none"
+    };
+    return fetchRetry(VALHALLA + "/route?json=" + encodeURIComponent(JSON.stringify(body)), 2).then(function (j) {
+      if (!j.trip || !j.trip.legs || !j.trip.legs.length) throw new Error("no route");
+      var legs = j.trip.legs.map(function (leg) { return decodePolyline6(leg.shape); });
+      return { legs: legs, start: legs[0][0] };
     });
   }
 
   function osrmRoute(points) {
     var url = R.OSRM + "/route/v1/driving/" + points.map(function (p) { return p[1].toFixed(6) + "," + p[0].toFixed(6); }).join(";") +
       "?overview=false&steps=true&geometries=geojson";
-    return fetchRetry(url, 2).then(function (j) {
+    return fetchRetry(url, 1).then(function (j) {
       if (j.code !== "Ok" || !j.routes || !j.routes.length) throw new Error("no route");
       var legs = j.routes[0].legs.map(function (leg) {
         var c = [];
@@ -248,7 +310,7 @@
       var wps = snapToTrails(opts, waypointsFor(opts, bearing, size), size);
       var pts = [opts.start].concat(wps);
       if (opts.shape !== "out") pts.push(opts.start);
-      return osrmRoute(pts).then(function (r) {
+      return route(opts, pts).then(function (r) {
         var all = [];
         r.legs.forEach(function (leg) { all = all.concat(all.length ? leg.slice(1) : leg); });
         var len = lengthOf(all) * (opts.shape === "out" ? 2 : 1);
@@ -259,7 +321,10 @@
         return attempt();
       });
     }
-    return attempt().catch(function () { return best; });
+    return attempt().catch(function (err) {
+      if (isBusy(err)) opts.failedBusy = (opts.failedBusy || 0) + 1;
+      return best;
+    });
   }
 
   // ---------- scoring ----------
@@ -326,6 +391,7 @@
   function resolveStart() {
     var q = els.start.value.trim();
     if (q && myLocation && q === "My location") return Promise.resolve(myLocation);
+    if (q && picked && q === picked.label) return Promise.resolve(picked.ll);
     if (q) {
       return R.fetchJSON(R.NOMINATIM + "?format=jsonv2&limit=1&q=" + encodeURIComponent(q)).then(function (list) {
         if (!list.length) throw new Error("We couldn't find that address. Try adding the city.");
@@ -380,7 +446,11 @@
       }), 2);
     }).then(function (cands) {
       cands = cands.filter(function (c) { return c && c.len > 0; });
-      if (!cands.length) throw new Error("Couldn't build a route from there. Try a start on a street or path.");
+      if (!cands.length) {
+        throw new Error(opts.failedBusy
+          ? "The free routing service is busy right now. Wait about 30 seconds, then tap Generate run again."
+          : "Couldn't find roads or paths near that start. Try a street address in a town or city.");
+      }
       setStatus("Checking hills and surfaces…");
       return pool(cands.map(function (c) {
         return function () {
@@ -408,7 +478,9 @@
       showResults(opts, picks, cands);
       setStatus("");
     }).catch(function (err) {
-      setStatus(err && err.message && !/HTTP|fetch/i.test(err.message) ? err.message : "Something went wrong reaching the map services. Try again in a moment.");
+      console.error(err);
+      setStatus(err && err.message && !isBusy(err) && !/HTTP|fetch/i.test(err.message) ? err.message
+        : "The map services aren't answering right now. Check your connection, wait a moment, then try again.");
     }).then(function () {
       running = false;
       els.btn.disabled = false;
@@ -493,5 +565,72 @@
     }, { enableHighAccuracy: true, timeout: 10000 });
   });
   els.start.addEventListener("input", function () { if (els.start.value !== "My location") myLocation = null; });
+
+  // ---------- address suggestions as you type (Photon) ----------
+  var PHOTON = "https://photon.komoot.io/api/";
+  var sugBox = $("genSuggest"), sugTimer = null, sugSeq = 0, sugItems = [], sugActive = -1;
+
+  function labelOf(pr) {
+    var first = pr.name || "";
+    var street = [pr.housenumber, pr.street].filter(Boolean).join(" ");
+    if (street && street !== first) first = first ? first + ", " + street : street;
+    var place = [pr.city || pr.town || pr.village || pr.county, pr.state, pr.country !== "United States" ? pr.country : null]
+      .filter(Boolean).join(", ");
+    return { main: first || place, sub: first ? place : "" };
+  }
+  function closeSug() { sugBox.hidden = true; sugBox.innerHTML = ""; sugItems = []; sugActive = -1; els.start.setAttribute("aria-expanded", "false"); }
+  function highlight(i) {
+    sugActive = i;
+    Array.prototype.forEach.call(sugBox.children, function (li, k) { li.classList.toggle("active", k === i); li.setAttribute("aria-selected", k === i); });
+  }
+  function pick(item) {
+    picked = item;
+    els.start.value = item.label;
+    myLocation = null;
+    closeSug();
+    R.map.setView(item.ll, 15);
+  }
+  function suggest() {
+    var q = els.start.value.trim(), seq = ++sugSeq;
+    if (q.length < 3 || q === "My location" || (picked && q === picked.label)) { closeSug(); return; }
+    var c = R.map.getCenter();
+    var url = PHOTON + "?limit=5&lang=en&q=" + encodeURIComponent(q) + "&lat=" + c.lat.toFixed(4) + "&lon=" + c.lng.toFixed(4);
+    R.fetchJSON(url).then(function (j) {
+      if (seq !== sugSeq) return; // a newer search replaced this one
+      var seen = {};
+      sugItems = (j.features || []).map(function (f) {
+        var l = labelOf(f.properties);
+        return { main: l.main, sub: l.sub, label: l.sub ? l.main + ", " + l.sub : l.main, ll: [f.geometry.coordinates[1], f.geometry.coordinates[0]] };
+      }).filter(function (it) { if (!it.main || seen[it.label]) return false; seen[it.label] = 1; return true; });
+      if (!sugItems.length) { closeSug(); return; }
+      sugBox.innerHTML = "";
+      sugItems.forEach(function (it, k) {
+        var li = document.createElement("li");
+        li.setAttribute("role", "option");
+        li.id = "genSug" + k;
+        var a = document.createElement("strong"); a.textContent = it.main;
+        li.appendChild(a);
+        if (it.sub) { var b = document.createElement("span"); b.textContent = it.sub; li.appendChild(b); }
+        li.addEventListener("mousedown", function (e) { e.preventDefault(); pick(it); });
+        sugBox.appendChild(li);
+      });
+      sugActive = -1;
+      sugBox.hidden = false;
+      els.start.setAttribute("aria-expanded", "true");
+    }).catch(function () { if (seq === sugSeq) closeSug(); });
+  }
+  els.start.addEventListener("input", function () {
+    if (picked && els.start.value !== picked.label) picked = null;
+    clearTimeout(sugTimer);
+    sugTimer = setTimeout(suggest, 300);
+  });
+  els.start.addEventListener("keydown", function (e) {
+    if (sugBox.hidden || !sugItems.length) return;
+    if (e.key === "ArrowDown") { e.preventDefault(); highlight((sugActive + 1) % sugItems.length); }
+    else if (e.key === "ArrowUp") { e.preventDefault(); highlight((sugActive - 1 + sugItems.length) % sugItems.length); }
+    else if (e.key === "Enter" && sugActive >= 0) { e.preventDefault(); pick(sugItems[sugActive]); }
+    else if (e.key === "Escape") closeSug();
+  });
+  els.start.addEventListener("blur", function () { setTimeout(closeSug, 150); });
   if (R.state.targetM) els.dist.value = +(R.state.targetM / R.units().m).toFixed(2);
 })();

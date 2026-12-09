@@ -56,7 +56,7 @@
   var map = L.map("map", { zoomControl: true, doubleClickZoom: false, layers: [streets] })
     .setView([HOME.lat, HOME.lng], HOME.zoom);
   map.attributionControl.addAttribution(
-    'Routing <a href="https://routing.openstreetmap.de/about.html">FOSSGIS</a> · Trails <a href="https://openfreemap.org">OpenFreeMap</a> · Elevation <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a>'
+    'Routing <a href="https://routing.openstreetmap.de/about.html">FOSSGIS</a> (OSRM, Valhalla) · Search <a href="https://photon.komoot.io">Photon</a> · Trails <a href="https://openfreemap.org">OpenFreeMap</a> · Elevation <a href="https://registry.opendata.aws/terrain-tiles/">AWS Terrain Tiles</a>'
   );
   L.control.layers({ "Streets": streets, "Satellite": satellite }, null, { position: "topright" }).addTo(map);
 

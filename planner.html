@@ -22,11 +22,13 @@
         <summary>Generate a run for me</summary>
         <form id="genForm" class="gen-form">
           <label class="gen-label" for="genStart">Start</label>
-          <div class="search">
-            <input id="genStart" type="search" placeholder="Street address, hotel or city" autocomplete="street-address">
+          <div class="search gen-start-wrap">
+            <input id="genStart" type="search" placeholder="Start typing an address, hotel or city" autocomplete="off"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="genSuggest">
             <button id="genLocate" class="btn" type="button" title="Use my location" aria-label="Use my location">&#9678;</button>
+            <ul id="genSuggest" class="suggest" role="listbox" hidden></ul>
           </div>
-          <p class="gen-help">Leave it blank to start from the middle of the map.</p>
+          <p class="gen-help">Pick a suggestion, or leave it blank to start from the middle of the map.</p>
 
           <label class="gen-label" for="genDist">Distance</label>
           <div class="target-row">
