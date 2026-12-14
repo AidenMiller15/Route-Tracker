@@ -69,6 +69,29 @@
         </div>
       </section>
 
+      <section class="export">
+        <div class="btn-row two">
+          <button id="saveBtn" class="btn" type="button" disabled>Save route</button>
+          <button id="gpxBtn" class="btn btn-garmin" type="button" disabled>Save for Garmin (GPX)</button>
+        </div>
+        <details class="help">
+          <summary>How to get it on your Garmin watch</summary>
+          <ol>
+            <li>Tap <strong>Save for Garmin (GPX)</strong>. On iPhone, pick <strong>Save to Files</strong>. On Android, it goes to Downloads.</li>
+            <li>Import it into Garmin Connect. On a computer, go to <strong>connect.garmin.com</strong>, then <strong>Training &amp; Planning → Courses → Import</strong>, choose the file and save. On Android you can also open the file and choose the Garmin Connect app.</li>
+            <li>Send it to your watch. In the Garmin Connect app, go to <strong>Training &amp; Planning → Courses</strong>, open the course and tap the send icon (some versions say <strong>Send to Device</strong>).</li>
+            <li>On your watch, start a <strong>Run</strong>, open the menu, then <strong>Navigation → Courses</strong>, pick the route and start it. Menu names vary a little by watch.</li>
+          </ol>
+          <p class="muted">The same file also works with Coros, Suunto and other watch apps that import GPX.</p>
+        </details>
+      </section>
+
+      <section id="savedBox" class="saved" hidden>
+        <h2>My saved routes</h2>
+        <ul id="savedList" class="saved-list"></ul>
+        <p class="muted">Saved in this browser on this device.</p>
+      </section>
+
       <section class="elev">
         <div class="elev-head">
           <h2>Elevation</h2>
