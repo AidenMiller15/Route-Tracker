@@ -617,7 +617,7 @@
     });
   });
 
-  // ---------- Save for Garmin (GPX file) ----------
+  // ---------- Save for your watch (GPX file) ----------
   var currentName = null; // name of the saved route that's open, if any
 
   function routeLabel() { return "RunRoute " + fmtDist(total(), 1) + " " + u().label; }
@@ -676,7 +676,7 @@
     return lines.join("\n");
   }
 
-  // phones: open the share menu (Save to Files / Garmin Connect); computers: download
+  // phones: open the share menu (Save to Files / a watch app); computers: download
   function deliverFile(text, filename) {
     var blob = new Blob([text], { type: "application/gpx+xml" });
     var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
@@ -698,7 +698,7 @@
     a.click();
     a.remove();
     setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
-    toast("Saved " + filename + ". Next, import it into Garmin Connect.");
+    toast("Saved " + filename + ". Next, import it into your watch app.");
   }
 
   function exportGpx() {
