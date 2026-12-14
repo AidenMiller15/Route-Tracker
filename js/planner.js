@@ -40,7 +40,8 @@
     hint: $("hint"), target: $("targetInput"), targetUnit: $("targetUnit"), targetMsg: $("targetMsg"),
     bar: $("progressBar"), undo: $("undoBtn"), back: $("backBtn"), loop: $("loopBtn"), clear: $("clearBtn"),
     share: $("shareBtn"), snap: $("snapToggle"), chart: $("elevChart"), elevStatus: $("elevStatus"),
-    searchForm: $("searchForm"), searchInput: $("searchInput"), results: $("searchResults"), toast: $("toast")
+    searchForm: $("searchForm"), searchInput: $("searchInput"), results: $("searchResults"), toast: $("toast"),
+    save: $("saveBtn"), gpx: $("gpxBtn"), savedBox: $("savedBox"), savedList: $("savedList")
   };
 
   // ---------- Map ----------
@@ -311,6 +312,8 @@
     els.back.disabled = !hasSegs;
     els.loop.disabled = !hasSegs || lastPoint().distanceTo(state.start) < 15;
     els.share.disabled = !hasSegs;
+    els.save.disabled = !hasSegs;
+    els.gpx.disabled = !hasSegs;
 
     writeHash();
     scheduleElevation();
@@ -515,6 +518,11 @@
   function f5(ll) { return ll.lat.toFixed(5) + "," + ll.lng.toFixed(5); }
   function writeHash() {
     if (restoring) return;
+    var h = routeHash();
+    history.replaceState(null, "", h ? "#" + h : location.pathname + location.search);
+  }
+  // the route, units and coach's distance as "r=...&u=...&t=..."
+  function routeHash() {
     var params = [];
     if (state.start) {
       var parts = ["s" + f5(state.start)];
@@ -523,8 +531,7 @@
     }
     if (state.units !== "mi") params.push("u=" + state.units);
     if (state.targetM) params.push("t=" + (state.targetM / u().m).toFixed(2).replace(/\.?0+$/, ""));
-    var h = params.length ? "#" + params.join("&") : " ";
-    history.replaceState(null, "", h === " " ? location.pathname + location.search : h);
+    return params.join("&");
   }
 
   var restoring = false;
@@ -604,7 +611,189 @@
     });
   });
 
+  // ---------- Save for Garmin (GPX file) ----------
+  var currentName = null; // name of the saved route that's open, if any
+
+  function routeLabel() { return "RunRoute " + fmtDist(total(), 1) + " " + u().label; }
+  function xmlEscape(s) {
+    return String(s).replace(/[<>&'"]/g, function (c) { return { "<": "&lt;", ">": "&gt;", "&": "&amp;", "'": "&apos;", '"': "&quot;" }[c]; });
+  }
+  function fileSafe(s) { return String(s).replace(/[^\w.\- ]+/g, "").trim().replace(/\s+/g, "-").slice(0, 60) || "route"; }
+
+  // the route points, with repeated points dropped
+  function exportPoints() {
+    var out = [], c = state.coords, cum = state.cum;
+    for (var i = 0; i < c.length; i++) {
+      var last = out[out.length - 1];
+      if (last && last.lat === c[i][0] && last.lng === c[i][1]) continue;
+      out.push({ lat: c[i][0], lng: c[i][1], d: cum[i] });
+    }
+    return out;
+  }
+
+  // elevation (m) for each point: from the smoothed profile if it's loaded, else straight from the terrain tiles
+  function exportElevations(pts) {
+    var prof = state.profile;
+    if (prof && prof.length > 1) {
+      return Promise.resolve(pts.map(function (p) {
+        var lo = 0, hi = prof.length - 1;
+        if (p.d <= prof[0].d) return prof[0].e;
+        if (p.d >= prof[hi].d) return prof[hi].e;
+        while (hi - lo > 1) { var m = (lo + hi) >> 1; if (prof[m].d < p.d) lo = m; else hi = m; }
+        var t = (p.d - prof[lo].d) / ((prof[hi].d - prof[lo].d) || 1);
+        return prof[lo].e + (prof[hi].e - prof[lo].e) * t;
+      }));
+    }
+    return Promise.all(pts.map(function (p) { return elevationAt(p.lat, p.lng); })).catch(function () { return null; });
+  }
+
+  function buildGpx(name, pts, eles) {
+    var lines = [
+      '<?xml version="1.0" encoding="UTF-8"?>',
+      '<gpx version="1.1" creator="RunRoute" xmlns="http://www.topografix.com/GPX/1/1" ' +
+        'xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" ' +
+        'xsi:schemaLocation="http://www.topografix.com/GPX/1/1 http://www.topografix.com/GPX/1/1/gpx.xsd">',
+      "  <metadata>",
+      "    <name>" + xmlEscape(name) + "</name>",
+      "    <time>" + new Date().toISOString() + "</time>",
+      "  </metadata>",
+      "  <trk>",
+      "    <name>" + xmlEscape(name) + "</name>",
+      "    <type>running</type>",
+      "    <trkseg>"
+    ];
+    pts.forEach(function (p, i) {
+      var ele = eles && isFinite(eles[i]) ? "<ele>" + eles[i].toFixed(1) + "</ele>" : "";
+      lines.push('      <trkpt lat="' + p.lat.toFixed(6) + '" lon="' + p.lng.toFixed(6) + '">' + ele + "</trkpt>");
+    });
+    lines.push("    </trkseg>", "  </trk>", "</gpx>", "");
+    return lines.join("\n");
+  }
+
+  // phones: open the share menu (Save to Files / Garmin Connect); computers: download
+  function deliverFile(text, filename) {
+    var blob = new Blob([text], { type: "application/gpx+xml" });
+    var coarse = window.matchMedia && window.matchMedia("(pointer: coarse)").matches;
+    var file = null;
+    try { file = new File([blob], filename, { type: "application/gpx+xml" }); } catch (e) { file = null; }
+    if (coarse && file && navigator.canShare && navigator.canShare({ files: [file] })) {
+      return navigator.share({ files: [file], title: filename }).catch(function (err) {
+        if (err && err.name === "AbortError") return; // they closed the share menu
+        download(blob, filename);
+      });
+    }
+    download(blob, filename);
+  }
+  function download(blob, filename) {
+    var url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 10000);
+    toast("Saved " + filename + ". Next, import it into Garmin Connect.");
+  }
+
+  function exportGpx() {
+    if (!state.segs.length) return;
+    var name = currentName || routeLabel();
+    var pts = exportPoints();
+    els.gpx.disabled = true;
+    exportElevations(pts).then(function (eles) {
+      deliverFile(buildGpx(name, pts, eles), fileSafe(name) + ".gpx");
+    }).catch(function (err) {
+      console.error(err);
+      toast("Couldn't make the file. Try again.");
+    }).then(function () { els.gpx.disabled = !state.segs.length; });
+  }
+
+  // ---------- My saved routes (stored in this browser) ----------
+  var SAVE_KEY = "runroute.savedRoutes.v1";
+  function loadSaved() {
+    try { var v = JSON.parse(localStorage.getItem(SAVE_KEY)); return Array.isArray(v) ? v : []; } catch (e) { return []; }
+  }
+  function storeSaved(list) {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(list)); return true; }
+    catch (e) { toast("Couldn't save on this device. Private browsing can block saving."); return false; }
+  }
+  function fmtDate(ms) { return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
+
+  function saveRoute() {
+    if (!state.segs.length) return;
+    var name = window.prompt("Name this route", currentName || routeLabel());
+    if (name == null) return;
+    name = name.trim().slice(0, 80) || routeLabel();
+    var list = loadSaved();
+    list.unshift({ id: Date.now().toString(36), name: name, hash: routeHash(), dist: total(), gain: state.profile ? state.gain : null, created: Date.now() });
+    if (!storeSaved(list)) return;
+    currentName = name;
+    renderSaved();
+    toast("Saved \"" + name + "\" on this device.");
+  }
+
+  function openSaved(item) {
+    currentName = item.name;
+    state.targetM = null;
+    els.target.value = "";
+    if (!/(^|&)u=/.test(item.hash)) setUnits("mi", true);
+    // clear the route on screen first (runs before the rebuild that restoreFromHash queues)
+    enqueue(function () { state.start = null; state.segs = []; });
+    history.replaceState(null, "", "#" + item.hash);
+    if (!restoreFromHash()) toast("That saved route couldn't be opened.");
+    if (window.matchMedia("(max-width: 899px)").matches) window.scrollTo(0, 0);
+  }
+  function renameSaved(item) {
+    var name = window.prompt("Rename route", item.name);
+    if (name == null || !name.trim()) return;
+    var list = loadSaved();
+    list.forEach(function (r) { if (r.id === item.id) r.name = name.trim().slice(0, 80); });
+    if (currentName === item.name) currentName = name.trim().slice(0, 80);
+    storeSaved(list);
+    renderSaved();
+  }
+  function deleteSaved(item) {
+    if (!window.confirm("Delete \"" + item.name + "\"?")) return;
+    storeSaved(loadSaved().filter(function (r) { return r.id !== item.id; }));
+    renderSaved();
+  }
+
+  function renderSaved() {
+    var list = loadSaved();
+    els.savedBox.hidden = !list.length;
+    els.savedList.innerHTML = "";
+    list.forEach(function (item) {
+      var li = document.createElement("li");
+      var info = document.createElement("div");
+      info.className = "saved-info";
+      var nm = document.createElement("strong");
+      nm.textContent = item.name;
+      var sub = document.createElement("span");
+      sub.textContent = fmtDist(item.dist) + " " + u().label +
+        (item.gain != null ? " · ↑ " + fmtElev(item.gain) + " " + u().elevLabel : "") + " · " + fmtDate(item.created);
+      info.appendChild(nm);
+      info.appendChild(sub);
+      var actions = document.createElement("div");
+      actions.className = "saved-actions";
+      [["Open", openSaved, "btn-primary"], ["Rename", renameSaved, ""], ["Delete", deleteSaved, "btn-ghost"]].forEach(function (a) {
+        var b = document.createElement("button");
+        b.type = "button";
+        b.className = "btn btn-sm " + a[2];
+        b.textContent = a[0];
+        b.setAttribute("aria-label", a[0] + " " + item.name);
+        b.addEventListener("click", function () { a[1](item); });
+        actions.appendChild(b);
+      });
+      li.appendChild(info);
+      li.appendChild(actions);
+      els.savedList.appendChild(li);
+    });
+  }
+
   // ---------- Wire up ----------
+  els.save.addEventListener("click", saveRoute);
+  els.gpx.addEventListener("click", exportGpx);
+  els.clear.addEventListener("click", function () { currentName = null; });
   map.on("click", function (e) {
     els.results.hidden = true;
     enqueue(function () { return addPoint(e.latlng); });
@@ -621,7 +810,7 @@
     state.units = name;
     document.querySelectorAll(".seg button").forEach(function (b) { b.classList.toggle("active", b.dataset.units === name); });
     if (prevTarget != null) els.target.value = +(state.targetM / u().m).toFixed(2);
-    if (!silent) render();
+    if (!silent) { render(); renderSaved(); }
   }
   document.querySelectorAll(".seg button").forEach(function (b) {
     b.addEventListener("click", function () { setUnits(b.dataset.units); });
@@ -633,5 +822,6 @@
     render();
   });
 
+  renderSaved();
   if (!restoreFromHash()) render();
 })();
