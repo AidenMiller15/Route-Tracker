@@ -6,7 +6,7 @@
   <title>Route Planner · RunRoute</title>
   <meta name="description" content="Free running route planner: tap streets to build a route and see distance and elevation.">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/planner.css?v=20261214b">
+  <link rel="stylesheet" href="css/planner.css?v=20261214c">
 </head>
 <body>
   <div class="app">
@@ -72,7 +72,7 @@
       <section class="export">
         <div class="btn-row two">
           <button id="saveBtn" class="btn" type="button" disabled>Save route</button>
-          <button id="gpxBtn" class="btn btn-garmin" type="button" disabled>Save for Garmin (GPX)</button>
+          <button id="gpxBtn" class="btn btn-garmin" type="button" disabled>Save for your watch (GPX)</button>
         </div>
         <p id="saveNote" class="save-note">Draw a route to save it or send it to your watch.</p>
         <form id="nameForm" class="name-form" hidden>
@@ -84,14 +84,39 @@
           </div>
         </form>
         <details class="help">
-          <summary>How to get it on your Garmin watch</summary>
-          <ol>
-            <li>Tap <strong>Save for Garmin (GPX)</strong>. On iPhone, pick <strong>Save to Files</strong>. On Android, it goes to Downloads.</li>
-            <li>Import it into Garmin Connect. On a computer, go to <strong>connect.garmin.com</strong>, then <strong>Training &amp; Planning → Courses → Import</strong>, choose the file and save. On Android you can also open the file and choose the Garmin Connect app.</li>
-            <li>Send it to your watch. In the Garmin Connect app, go to <strong>Training &amp; Planning → Courses</strong>, open the course and tap the send icon (some versions say <strong>Send to Device</strong>).</li>
-            <li>On your watch, start a <strong>Run</strong>, open the menu, then <strong>Navigation → Courses</strong>, pick the route and start it. Menu names vary a little by watch.</li>
-          </ol>
-          <p class="muted">The same file also works with Coros, Suunto and other watch apps that import GPX.</p>
+          <summary>How to get it on your watch</summary>
+          <p class="help-first">First, tap <strong>Save for your watch (GPX)</strong>. On iPhone, pick <strong>Save to Files</strong>. On Android, it goes to Downloads. Then pick your watch:</p>
+
+          <details class="watch">
+            <summary>Garmin</summary>
+            <ol>
+              <li>Import it into Garmin Connect. On a computer, go to <strong>connect.garmin.com</strong>, then <strong>Training &amp; Planning → Courses → Import</strong>, choose the file and save. On Android you can also open the file and choose the Garmin Connect app.</li>
+              <li>In the Garmin Connect app, go to <strong>Training &amp; Planning → Courses</strong>, open the course and tap the send icon (some versions say <strong>Send to Device</strong>).</li>
+              <li>On your watch, start a <strong>Run</strong>, open the menu, then <strong>Navigation → Courses</strong>, pick the route and start it. Menu names vary a little by watch.</li>
+            </ol>
+          </details>
+
+          <details class="watch">
+            <summary>Apple Watch</summary>
+            <p>Apple's Workout app can't load a route file, so use a free or paid route app from the App Store that imports GPX, such as <strong>WorkOutDoors</strong>, <strong>WristTopo</strong> or <strong>TrackGuide</strong>.</p>
+            <ol>
+              <li>Install the app on your iPhone. Its Apple Watch app installs with it.</li>
+              <li>Open the GPX file from the <strong>Files</strong> app, tap the share button and choose the route app (or use the app's own <strong>Import</strong> option).</li>
+              <li>In the route app on your iPhone, send the route to your watch.</li>
+              <li>On your watch, open the route app, pick the route and start your run. It warns you if you go off the route.</li>
+            </ol>
+          </details>
+
+          <details class="watch">
+            <summary>COROS</summary>
+            <ol>
+              <li>Open the GPX file from <strong>Files</strong> (iPhone) or <strong>Downloads</strong> (Android), tap share or <strong>Open with</strong>, and choose <strong>COROS</strong>. Save it to your route library.</li>
+              <li>In the COROS app, go to <strong>Explore → route library</strong> (top-right icon), open the route and tap <strong>Sync with Your Device</strong>, then <strong>Send</strong>.</li>
+              <li>On your watch, start a <strong>Run</strong>, go to <strong>Navigation → Routes</strong>, pick the route and start it.</li>
+            </ol>
+          </details>
+
+          <p class="muted">The file also works with Suunto, Polar and other apps that import GPX. Menu names change between app versions, so yours may look a little different.</p>
         </details>
       </section>
 
@@ -116,6 +141,6 @@
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/planner.js?v=20261214b"></script>
+  <script src="js/planner.js?v=20261214c"></script>
 </body>
 </html>
