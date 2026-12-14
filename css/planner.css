@@ -181,3 +181,12 @@ body { background: var(--bg); }
 .saved-actions { display: flex; gap: 6px; }
 .btn-sm { min-height: 32px; padding: 4px 10px; font-size: 0.82rem; }
 .saved p.muted { margin: 6px 0 0; }
+
+/* Save: note and naming box */
+.save-note { margin: 6px 0 0; font-size: 0.8rem; color: var(--ink-2); }
+.name-form { margin-top: 8px; padding: 10px; border: 1px solid var(--navy); border-radius: 10px; background: #fbfcfe; display: flex; flex-direction: column; gap: 6px; }
+.name-form label { font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--ink-2); }
+.name-row { display: flex; gap: 6px; }
+.name-row input { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); }
+.saved-actions .btn.confirm { background: var(--red); border-color: var(--red); color: #fff; }
+.name-form[hidden], .save-note[hidden] { display: none; }

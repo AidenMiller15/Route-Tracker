@@ -6,7 +6,7 @@
   <title>Route Planner · RunRoute</title>
   <meta name="description" content="Free running route planner: tap streets to build a route and see distance and elevation.">
   <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="css/planner.css">
+  <link rel="stylesheet" href="css/planner.css?v=20261214b">
 </head>
 <body>
   <div class="app">
@@ -74,6 +74,15 @@
           <button id="saveBtn" class="btn" type="button" disabled>Save route</button>
           <button id="gpxBtn" class="btn btn-garmin" type="button" disabled>Save for Garmin (GPX)</button>
         </div>
+        <p id="saveNote" class="save-note">Draw a route to save it or send it to your watch.</p>
+        <form id="nameForm" class="name-form" hidden>
+          <label id="nameLabel" for="nameInput">Name this route</label>
+          <div class="name-row">
+            <input id="nameInput" type="text" maxlength="80" autocomplete="off" enterkeyhint="done">
+            <button id="nameOk" class="btn btn-primary" type="submit">Save</button>
+            <button id="nameCancel" class="btn btn-ghost" type="button">Cancel</button>
+          </div>
+        </form>
         <details class="help">
           <summary>How to get it on your Garmin watch</summary>
           <ol>
@@ -107,6 +116,6 @@
   <div id="toast" class="toast" role="status" hidden></div>
 
   <script src="vendor/leaflet/leaflet.js"></script>
-  <script src="js/planner.js"></script>
+  <script src="js/planner.js?v=20261214b"></script>
 </body>
 </html>

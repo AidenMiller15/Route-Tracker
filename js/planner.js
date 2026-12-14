@@ -41,7 +41,9 @@
     bar: $("progressBar"), undo: $("undoBtn"), back: $("backBtn"), loop: $("loopBtn"), clear: $("clearBtn"),
     share: $("shareBtn"), snap: $("snapToggle"), chart: $("elevChart"), elevStatus: $("elevStatus"),
     searchForm: $("searchForm"), searchInput: $("searchInput"), results: $("searchResults"), toast: $("toast"),
-    save: $("saveBtn"), gpx: $("gpxBtn"), savedBox: $("savedBox"), savedList: $("savedList")
+    save: $("saveBtn"), gpx: $("gpxBtn"), savedBox: $("savedBox"), savedList: $("savedList"),
+    saveNote: $("saveNote"), nameForm: $("nameForm"), nameLabel: $("nameLabel"), nameInput: $("nameInput"),
+    nameOk: $("nameOk"), nameCancel: $("nameCancel")
   };
 
   // ---------- Map ----------
@@ -314,6 +316,10 @@
     els.share.disabled = !hasSegs;
     els.save.disabled = !hasSegs;
     els.gpx.disabled = !hasSegs;
+    els.saveNote.hidden = hasSegs;
+    els.saveNote.textContent = has ? "Tap at least one more street after your start to save this route."
+      : "Draw a route to save it or send it to your watch.";
+    if (!hasSegs && nameMode && nameMode.kind === "save") closeNameForm();
 
     writeHash();
     scheduleElevation();
@@ -719,11 +725,32 @@
   }
   function fmtDate(ms) { return new Date(ms).toLocaleDateString(undefined, { month: "short", day: "numeric" }); }
 
-  function saveRoute() {
+  // Naming happens in a box on the page, not a pop-up: pop-ups are blocked in
+  // many in-app browsers (Canvas, Instagram, GitHub...), which made Save do nothing.
+  var nameMode = null; // { kind: "save" } or { kind: "rename", item }
+  function openNameForm(mode, value) {
+    nameMode = mode;
+    els.nameLabel.textContent = mode.kind === "save" ? "Name this route" : "Rename route";
+    els.nameOk.textContent = mode.kind === "save" ? "Save" : "Rename";
+    els.nameInput.value = value;
+    els.nameForm.hidden = false;
+    els.nameForm.scrollIntoView({ block: "nearest" });
+    els.nameInput.focus();
+    els.nameInput.select();
+  }
+  function closeNameForm() { nameMode = null; els.nameForm.hidden = true; }
+  els.nameForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var mode = nameMode, name = els.nameInput.value.trim().slice(0, 80);
+    if (!mode) return;
+    closeNameForm();
+    if (mode.kind === "save") saveRoute(name || routeLabel());
+    else if (name) renameSaved(mode.item, name);
+  });
+  els.nameCancel.addEventListener("click", closeNameForm);
+
+  function saveRoute(name) {
     if (!state.segs.length) return;
-    var name = window.prompt("Name this route", currentName || routeLabel());
-    if (name == null) return;
-    name = name.trim().slice(0, 80) || routeLabel();
     var list = loadSaved();
     list.unshift({ id: Date.now().toString(36), name: name, hash: routeHash(), dist: total(), gain: state.profile ? state.gain : null, created: Date.now() });
     if (!storeSaved(list)) return;
@@ -743,19 +770,25 @@
     if (!restoreFromHash()) toast("That saved route couldn't be opened.");
     if (window.matchMedia("(max-width: 899px)").matches) window.scrollTo(0, 0);
   }
-  function renameSaved(item) {
-    var name = window.prompt("Rename route", item.name);
-    if (name == null || !name.trim()) return;
+  function renameSaved(item, name) {
     var list = loadSaved();
-    list.forEach(function (r) { if (r.id === item.id) r.name = name.trim().slice(0, 80); });
-    if (currentName === item.name) currentName = name.trim().slice(0, 80);
+    list.forEach(function (r) { if (r.id === item.id) r.name = name; });
+    if (currentName === item.name) currentName = name;
     storeSaved(list);
     renderSaved();
+    toast("Renamed to \"" + name + "\".");
   }
-  function deleteSaved(item) {
-    if (!window.confirm("Delete \"" + item.name + "\"?")) return;
+  // delete takes two taps: the first turns the button into "Tap again to delete"
+  function deleteSaved(item, btn) {
+    if (!btn.classList.contains("confirm")) {
+      btn.classList.add("confirm");
+      btn.textContent = "Tap again to delete";
+      setTimeout(function () { if (btn.isConnected) { btn.classList.remove("confirm"); btn.textContent = "Delete"; } }, 4000);
+      return;
+    }
     storeSaved(loadSaved().filter(function (r) { return r.id !== item.id; }));
     renderSaved();
+    toast("Deleted \"" + item.name + "\".");
   }
 
   function renderSaved() {
@@ -775,13 +808,15 @@
       info.appendChild(sub);
       var actions = document.createElement("div");
       actions.className = "saved-actions";
-      [["Open", openSaved, "btn-primary"], ["Rename", renameSaved, ""], ["Delete", deleteSaved, "btn-ghost"]].forEach(function (a) {
+      [["Open", openSaved, "btn-primary"],
+       ["Rename", function (it) { openNameForm({ kind: "rename", item: it }, it.name); }, ""],
+       ["Delete", deleteSaved, "btn-ghost"]].forEach(function (a) {
         var b = document.createElement("button");
         b.type = "button";
         b.className = "btn btn-sm " + a[2];
         b.textContent = a[0];
         b.setAttribute("aria-label", a[0] + " " + item.name);
-        b.addEventListener("click", function () { a[1](item); });
+        b.addEventListener("click", function () { a[1](item, b); });
         actions.appendChild(b);
       });
       li.appendChild(info);
@@ -791,7 +826,7 @@
   }
 
   // ---------- Wire up ----------
-  els.save.addEventListener("click", saveRoute);
+  els.save.addEventListener("click", function () { openNameForm({ kind: "save" }, currentName || routeLabel()); });
   els.gpx.addEventListener("click", exportGpx);
   els.clear.addEventListener("click", function () { currentName = null; });
   map.on("click", function (e) {
