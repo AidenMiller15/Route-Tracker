@@ -857,6 +857,12 @@
     render();
   });
 
+  // Opened from the presentation slide: the RunRoute link goes back to it.
+  if (/[?&]from=slides\b/.test(location.search)) {
+    const brand = document.querySelector('a.brand');
+    if (brand) { brand.href = 'presentation.html'; brand.title = 'Back to the presentation'; }
+  }
+
   renderSaved();
   if (!restoreFromHash()) render();
 })();
