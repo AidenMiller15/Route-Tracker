@@ -6,66 +6,81 @@
 <title>Aiden Miller · RunRoute · BMIS 235 Final</title>
 <meta name="description" content="Aiden Miller's BMIS 235 final project: RunRoute, a free running route planner.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,800;1,800&family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#fff;--stone:#f2f1ee;--ink:#212327;--muted:#5f636a;--line:#dedcd7;--acc:#b8532f;--granite:#2a2c30}
+:root{--navy:#0b2a52;--navy2:#14417a;--red:#c8102e;--paper:#fbfaf6;--ink:#17202c;--muted:#5b6575;--line:#e4e1d8}
 *{box-sizing:border-box;min-width:0}
-html,body{margin:0;height:100%;background:var(--granite);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);overflow:hidden}
+html,body{margin:0;height:100%;overflow:hidden;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;color:var(--ink);
+ background:var(--navy) repeating-radial-gradient(circle at 18% 30%,transparent 0 38px,rgba(255,255,255,.05) 38px 40px);}
 .deck{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}
-.slide{display:none;width:min(100vw,calc(100vh*16/9));height:min(calc(100vw*9/16),100vh);background:var(--bg);padding:5.5% 6%;font-size:min(1.9vw,calc(100vh*.034));position:relative;overflow:hidden}
+.slide{display:none;width:min(100vw,calc(100vh*16/9));height:min(calc(100vw*9/16),100vh);background:var(--paper);padding:3.6% 6% 6.5%;font-size:min(1.9vw,calc(100vh*.034));position:relative;overflow:hidden;box-shadow:0 1.5em 4em rgba(0,0,0,.35)}
 .slide.on{display:flex;flex-direction:column}
-.who{display:flex;justify-content:space-between;align-items:baseline;border-bottom:3px solid var(--ink);padding-bottom:.5em;gap:1em}
-.who h1{font-size:2.6em;line-height:1;margin:0;letter-spacing:-.02em;font-weight:800}
-.who span{color:var(--muted);font-weight:600;text-align:right}
-.body{flex:1;display:grid;grid-template-columns:1.25fr 1fr;gap:2.2em;align-items:center;padding-top:1.4em}
-.ps{display:grid;gap:1em}
-.ps div{border-left:.3em solid var(--acc);padding:.2em 0 .2em .9em}
-.ps b{display:block;font-size:.85em;color:var(--acc);font-weight:800;letter-spacing:.01em}
-.ps p{margin:.15em 0 0;font-size:1.05em;line-height:1.32}
-.ph{color:var(--muted);font-style:italic}
-.cards{display:grid;gap:1em}
-.card{display:block;text-decoration:none;color:#fff;background:var(--acc);border-radius:.7em;padding:1.2em 1.3em;border:0;font:inherit;text-align:left;cursor:pointer;width:100%}
-.card.alt{background:var(--granite)}
-.card:hover,.card:focus-visible{outline:.2em solid var(--ink);outline-offset:.2em}
-.card small{display:block;font-size:.8em;font-weight:700;opacity:.85}
-.card strong{display:block;font-size:1.9em;line-height:1.1;margin:.15em 0}
-.card span{font-size:.95em;opacity:.9}
-.more{position:absolute;right:6%;bottom:2.2%;font-size:.75em;color:var(--muted)}
-.more a{color:var(--muted)}
-.tk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1em;flex:1;align-content:start}
-.tk div{background:var(--stone);border-radius:.7em;padding:1.1em}
-.tk b{display:block;font-size:1.25em;line-height:1.2;margin-bottom:.5em}
-.tk p{font-size:1.15em}
-.tk p{margin:0;line-height:1.35}
-.back{align-self:flex-start;margin-top:1em;font:800 1em Inter,system-ui,sans-serif;background:var(--ink);color:#fff;border:0;border-radius:.5em;padding:.6em 1.1em;cursor:pointer}
+.slide::before{content:"";position:absolute;top:0;left:0;right:0;height:.55em;background:repeating-linear-gradient(90deg,var(--navy) 0 3em,var(--red) 3em 4.5em)}
+.cond{font-family:"Barlow Condensed","Arial Narrow",Inter,sans-serif}
+.who{display:flex;justify-content:space-between;align-items:flex-end;gap:1em;padding-bottom:.6em;border-bottom:2px dashed var(--line)}
+.who h1{font-family:"Barlow Condensed","Arial Narrow",sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;font-size:3.1em;line-height:.9;margin:0;color:var(--navy);letter-spacing:.01em}
+.who h1 em{color:var(--red);font-style:inherit}
+.tag{display:flex;flex-direction:column;align-items:flex-end;gap:.35em;text-align:right}
+.tag .pill{font:600 .8em/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#fff;background:var(--navy);padding:.5em .8em;border-radius:99em}
+.tag .logo{font-family:"Barlow Condensed",sans-serif;font-weight:800;font-size:1.5em;color:var(--navy);display:flex;align-items:center;gap:.3em}
+.tag .logo i{width:.55em;height:.55em;border-radius:50%;background:var(--red);box-shadow:0 0 0 .18em rgba(200,16,46,.2)}
+.body{flex:1;display:grid;grid-template-columns:1.3fr 1fr;gap:2.4em;align-items:center;padding-top:.9em}
+.route{position:relative;display:grid;gap:.8em;padding-left:2.6em}
+.stop:not(:last-child)::after{content:"";position:absolute;left:-1.75em;top:1.9em;height:calc(100% - 1em);border-left:.22em dashed var(--red)}
+.stop{position:relative}
+.stop .dot{position:absolute;left:-2.6em;top:0;width:1.9em;height:1.9em;border-radius:50%;background:var(--navy);color:#fff;display:grid;place-items:center;font:800 .95em "Barlow Condensed",sans-serif;border:.2em solid var(--paper);box-shadow:0 0 0 .15em var(--navy)}
+.stop:last-child .dot{background:var(--red);box-shadow:0 0 0 .15em var(--red)}
+.stop b{display:block;font:800 1.15em/1 "Barlow Condensed",sans-serif;text-transform:uppercase;letter-spacing:.06em;color:var(--red);padding-top:.35em}
+.stop p{margin:.25em 0 0;font-size:.98em;line-height:1.32}
+.bibs{display:grid;gap:1.1em}
+.bib{position:relative;display:block;text-decoration:none;color:#fff;background:var(--red);border-radius:.5em;padding:1em 1.4em 1.1em;cursor:pointer;transition:transform .15s}
+.bib.alt{background:var(--navy)}
+.bib::before,.bib::after{content:"";position:absolute;top:.6em;width:.55em;height:.55em;border-radius:50%;background:var(--paper)}
+.bib::before{left:.6em}.bib::after{right:.6em}
+.bib:hover,.bib:focus-visible{transform:translateY(-.2em) rotate(-.6deg);outline:none;box-shadow:0 .6em 1.4em rgba(11,42,82,.25)}
+.bib .no{display:flex;justify-content:space-between;align-items:baseline;font:600 .75em Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.85}
+.bib strong{display:block;font:italic 800 2.4em/1 "Barlow Condensed",sans-serif;text-transform:uppercase;margin:.12em 0 .15em}
+.bib span{font-size:.92em;line-height:1.35;opacity:.92;display:block}
+.elev{position:absolute;left:0;right:0;bottom:0;height:5.5%;width:100%}
+h2{margin:0}
+.splits{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1.1em;flex:1;align-content:start;padding-top:1.3em}
+.split{background:#fff;border:1px solid var(--line);border-top:.4em solid var(--navy);border-radius:.5em;padding:1em 1.15em}
+.split:nth-child(2){border-top-color:var(--red)}
+.split .mile{font:800 .8em "Barlow Condensed",sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+.split b{display:block;font:800 1.55em/1.05 "Barlow Condensed",sans-serif;text-transform:uppercase;color:var(--navy);margin:.15em 0 .45em}
+.split p{margin:0;line-height:1.4;font-size:1.02em}
+.back{align-self:flex-start;margin-top:1em;font:800 1.15em "Barlow Condensed",sans-serif;letter-spacing:.06em;text-transform:uppercase;background:var(--navy);color:#fff;border:0;border-radius:99em;padding:.55em 1.3em;cursor:pointer}
+.back:hover{background:var(--red)}
 </style>
 </head>
 <body>
 <div class="deck">
 
 <section class="slide on" id="home">
-<div class="who"><h1>Aiden Miller</h1><span>BMIS 235 · Final Project · RunRoute</span></div>
+<div class="who"><h1>Aiden <em>Miller</em></h1><div class="tag"><span class="pill">BMIS 235 · Final Project</span><span class="logo"><i></i>RunRoute</span></div></div>
 <div class="body">
-<div class="ps">
-<div><b>The problem</b><p>The problem I'm solving is the lack of detailed route information such as mileage and elevation data for runners who want to plan their runs without paying for a subscription.</p></div>
-<div><b>How I found it</b><p>I found this problem when traveling and not knowing where I should run for the specific amount of mileage I need.</p></div>
-<div><b>What "fixed" looks like</b><p>When someone can easily create a route and upload it onto their watch in just a few minutes without paying a subscription.</p></div>
+<div class="route">
+<div class="stop"><span class="dot">01</span><b>The problem</b><p>The problem I'm solving is the lack of detailed route information such as mileage and elevation data for runners who want to plan their runs without paying for a subscription.</p></div>
+<div class="stop"><span class="dot">02</span><b>How I found it</b><p>I found this problem when traveling and not knowing where I should run for the specific amount of mileage I need.</p></div>
+<div class="stop"><span class="dot">03</span><b>What "fixed" looks like</b><p>When someone can easily create a route and upload it onto their watch in just a few minutes without paying a subscription.</p></div>
 </div>
-<div class="cards">
-<a class="card" href="./"><small>Card 1</small><strong>The solution →</strong><span>RunRoute: a free route planner that shows the miles and elevation and sends the run to your watch.</span></a>
-<a class="card alt" href="#takeaways" data-go="takeaways"><small>Card 2</small><strong>Takeaways →</strong><span>What I learned, and what was hardest.</span></a>
+<div class="bibs">
+<a class="bib" href="./"><span class="no"><span>Bib 01</span><span>Card 1</span></span><strong>The solution →</strong><span>RunRoute: a free route planner that shows the miles and elevation and sends the run to your watch.</span></a>
+<a class="bib alt" href="#takeaways" data-go="takeaways"><span class="no"><span>Bib 02</span><span>Card 2</span></span><strong>Takeaways →</strong><span>What I learned, and what was hardest.</span></a>
 </div>
 </div>
+<svg class="elev" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 48 C60 46 90 30 150 32 S250 50 310 40 400 12 470 18 560 44 620 38 700 20 760 26 860 46 1000 34 V60 H0Z" fill="#e9eef5"/><path d="M0 48 C60 46 90 30 150 32 S250 50 310 40 400 12 470 18 560 44 620 38 700 20 760 26 860 46 1000 34" fill="none" stroke="#c8102e" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
 </section>
 
 <section class="slide" id="takeaways">
-<div class="who"><h1>Takeaways</h1><span>Aiden Miller</span></div>
-<div class="tk" style="padding-top:1.4em">
-<div><b>What did this make you think?</b><p>This activity showed me the power of what AI can do and how much easier it is to bring your ideas to life.</p></div>
-<div><b>The biggest lesson</b><p>Making sure you have a very solid idea and a good prompt is the best way to get started.</p></div>
-<div><b>The hardest part</b><p>The hardest part of building my website was making it something unique. There are other apps similar to mine, but I wanted something unique.</p></div>
+<div class="who"><h1>Take<em>aways</em></h1><div class="tag"><span class="pill">Aiden Miller</span><span class="logo"><i></i>RunRoute</span></div></div>
+<div class="splits">
+<div class="split"><span class="mile">Mile 1</span><b>What did this make you think?</b><p>This activity showed me the power of what AI can do and how much easier it is to bring your ideas to life.</p></div>
+<div class="split"><span class="mile">Mile 2</span><b>The biggest lesson</b><p>Making sure you have a very solid idea and a good prompt is the best way to get started.</p></div>
+<div class="split"><span class="mile">Mile 3</span><b>The hardest part</b><p>The hardest part of building my website was making it something unique. There are other apps similar to mine, but I wanted something unique.</p></div>
 </div>
 <button class="back" type="button" data-go="home">← Back to home</button>
+<svg class="elev" viewBox="0 0 1000 60" preserveAspectRatio="none" aria-hidden="true"><path d="M0 48 C60 46 90 30 150 32 S250 50 310 40 400 12 470 18 560 44 620 38 700 20 760 26 860 46 1000 34 V60 H0Z" fill="#e9eef5"/><path d="M0 48 C60 46 90 30 150 32 S250 50 310 40 400 12 470 18 560 44 620 38 700 20 760 26 860 46 1000 34" fill="none" stroke="#c8102e" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
 </section>
 
 </div>
