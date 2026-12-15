@@ -52,6 +52,9 @@ body { background: var(--bg); }
 }
 
 .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.head-actions { display: flex; gap: 6px; align-items: center; }
+.btn-slides { text-decoration: none; }
+.head-actions .btn { white-space: nowrap; padding: 8px 10px; }
 .brand { font-weight: 800; font-size: 1.2rem; color: var(--navy); text-decoration: none; letter-spacing: -0.01em; }
 
 .btn {
